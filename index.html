@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>SEC Filing AI Analysis Dashboard</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#0d59f2",
+                        "secondary": "#9333ea",
+                        "accent": "#06b6d4",
+                        "background-light": "#f5f6f8",
+                        "background-dark": "#101622",
+                    },
+                    fontFamily: {
+                        "display": ["Inter"],
+                        "mono": ["Space Mono"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .glass-card { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(8px); }
+        .chart-gradient { background: linear-gradient(135deg, #0d59f2 0%, #9333ea 100%); }
+        .answer-box { line-height: 1.8; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 3px; }
+    </style>
+</head>
+<body class="bg-background-light text-slate-900 font-display">
+<div class="relative flex min-h-screen w-full flex-col overflow-x-hidden">
+    <header class="sticky top-0 z-50 flex h-16 w-full items-center justify-between border-b border-slate-200 bg-white/80 px-8 backdrop-blur-md">
+        <div class="flex items-center gap-6">
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-white">
+                    <span class="material-symbols-outlined text-2xl">analytics</span>
+                </div>
+                <h1 class="text-xl font-extrabold tracking-tight text-slate-900">SEC<span class="text-primary">AI</span></h1>
+            </div>
+            <div class="h-8 w-[1px] bg-slate-200"></div>
+            <div class="flex items-center gap-2">
+                <div class="relative flex items-center">
+                    <span class="material-symbols-outlined absolute left-3 text-slate-400">search</span>
+                    <select id="active-ticker" class="h-10 w-72 rounded-lg border-none bg-slate-100 pl-10 text-sm focus:ring-2 focus:ring-primary/20 appearance-none">
+                        <option value="" disabled selected>Select or ingest a company</option>
+                        {% for ticker in tickers %}
+                        <option value="{{ ticker }}">{{ ticker }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="flex items-center rounded-lg bg-slate-100 p-1">
+                <button class="rounded-md bg-white px-4 py-1.5 text-xs font-semibold text-primary shadow-sm">10-K</button>
+                <button class="px-4 py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-700">10-Q</button>
+                <button class="px-4 py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-700">8-K</button>
+                <button class="px-4 py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-700">S-1</button>
+            </div>
+            <div class="h-8 w-[1px] bg-slate-200"></div>
+            <button id="ingest-trigger" class="flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-bold text-white transition hover:bg-slate-800">
+                <span class="material-symbols-outlined text-sm">upload</span>
+                Ingest Company
+            </button>
+            <div class="h-10 w-10 rounded-full bg-slate-200" style="background-image: url('https://lh3.googleusercontent.com/a/default-user=s88-c'); background-size: cover;"></div>
+        </div>
+    </header>
+
+    <!-- Ingest Modal -->
+    <div id="ingest-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl p-8 w-[400px] shadow-2xl border border-slate-100">
+            <h2 class="text-xl font-black text-slate-900 mb-4">Ingest New Company</h2>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1">Ticker Symbol</label>
+                    <input id="ingest-ticker" type="text" placeholder="e.g. MSFT, NVDA" class="w-full rounded-xl border-slate-200 focus:border-primary focus:ring-primary uppercase">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1">Filings Count</label>
+                    <input id="ingest-count" type="number" value="4" min="1" max="10" class="w-full rounded-xl border-slate-200 focus:border-primary focus:ring-primary">
+                </div>
+                <div id="ingest-status-msg" class="text-xs text-slate-500 italic min-h-[1.5rem]"></div>
+                <div class="flex gap-3 pt-2">
+                    <button id="close-ingest" class="flex-1 px-4 py-2 border border-slate-200 rounded-lg text-sm font-bold text-slate-600 hover:bg-slate-50">Cancel</button>
+                    <button id="confirm-ingest" class="flex-1 px-4 py-2 bg-primary text-white rounded-lg text-sm font-bold hover:bg-primary/90">Fetch Data</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="flex flex-1 overflow-hidden">
+        <!-- Chat Sidebar -->
+        <aside class="flex w-[480px] flex-col border-r border-slate-200 bg-white">
+            <div class="flex items-center justify-between border-b border-slate-100 p-4">
+                <div class="flex flex-col">
+                    <h2 class="text-sm font-bold text-slate-900">Intelligence Chat</h2>
+                    <span class="flex items-center gap-1 text-[11px] font-medium text-emerald-500">
+                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                        RAG Engine: v5.0-Turbo
+                    </span>
+                </div>
+                <button class="text-slate-400 hover:text-slate-600">
+                    <span class="material-symbols-outlined">more_horiz</span>
+                </button>
+            </div>
+            
+            <!-- Chat Messages -->
+            <div id="chat-messages" class="flex-1 overflow-y-auto p-6 space-y-6">
+                <!-- Welcome Message -->
+                <div class="flex gap-4">
+                    <div class="h-8 w-8 shrink-0 rounded-full bg-primary/10 flex items-center justify-center">
+                        <span class="material-symbols-outlined text-primary text-sm">smart_toy</span>
+                    </div>
+                    <div class="rounded-2xl rounded-tl-none bg-primary/5 p-4 text-sm leading-relaxed text-slate-800 border border-primary/10">
+                        Hello! I am your SEC AI analyst. Select a company above and ask me about its financial performance, risks, or strategy.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="p-4 border-t border-slate-100 bg-slate-50">
+                <div class="relative flex items-center">
+                    <input id="chat-input" class="w-full rounded-xl border-slate-200 bg-white py-3 pl-4 pr-12 text-sm focus:border-primary focus:ring-primary" placeholder="Ask a financial question..." type="text"/>
+                    <button id="send-btn" class="absolute right-2 rounded-lg bg-primary p-1.5 text-white hover:bg-primary/90 disabled:opacity-50">
+                        <span class="material-symbols-outlined text-base">send</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Dashboard View -->
+        <section class="flex-1 flex flex-col bg-slate-50 overflow-y-auto p-8">
+            <div class="mb-8 flex items-end justify-between">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-widest text-primary">Financial Visualization</p>
+                    <h2 id="view-title" class="text-3xl font-black text-slate-900">Select a Company</h2>
+                </div>
+                <div class="flex gap-3">
+                    <button class="flex items-center gap-2 rounded-lg bg-white border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">
+                        <span class="material-symbols-outlined text-sm">download</span> Export CSV
+                    </button>
+                    <button class="flex items-center gap-2 rounded-lg bg-white border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">
+                        <span class="material-symbols-outlined text-sm">share</span> Report
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+                <!-- Main Chart Area -->
+                <div class="lg:col-span-12 rounded-2xl bg-white p-6 shadow-sm border border-slate-100 min-h-[400px]">
+                    <div id="main-plot" class="w-full h-full">
+                        <div class="flex flex-col items-center justify-center h-full text-slate-400 space-y-4 pt-20">
+                            <span class="material-symbols-outlined text-6xl">monitoring</span>
+                            <p class="font-bold">Chat results or dashboard visualizations will appear here</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Metrics Table -->
+                <div class="lg:col-span-8 rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
+                    <h3 class="mb-4 text-sm font-bold text-slate-900">Latest Financial Snapshot</h3>
+                    <div class="overflow-hidden rounded-xl border border-slate-100">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 text-slate-500">
+                                <tr>
+                                    <th class="px-4 py-3 font-semibold uppercase tracking-wider text-[10px]">Metric</th>
+                                    <th class="px-4 py-3 font-semibold uppercase tracking-wider text-[10px]">Value</th>
+                                    <th class="px-4 py-3 font-semibold uppercase tracking-wider text-[10px]">Period</th>
+                                    <th class="px-4 py-3 font-semibold uppercase tracking-wider text-[10px]">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="metrics-body" class="divide-y divide-slate-100">
+                                <!-- Populated by JS -->
+                                <tr>
+                                    <td colspan="4" class="px-4 py-8 text-center text-slate-400">No company selected</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Side Cards -->
+                <div class="lg:col-span-4 flex flex-col gap-8">
+                    <!-- Placeholder for insights/sentiment -->
+                    <div id="sentiment-card" class="hidden rounded-2xl bg-gradient-to-br from-primary to-secondary p-6 text-white shadow-lg">
+                        <div class="mb-4 flex items-center justify-between">
+                            <span class="material-symbols-outlined text-3xl">insights</span>
+                            <span class="rounded-full bg-white/20 px-2 py-1 text-[10px] font-bold">REAL-TIME</span>
+                        </div>
+                        <p class="text-xs font-medium text-white/80">Analysis Sentiment</p>
+                        <h4 id="sentiment-val" class="text-4xl font-black">Stable</h4>
+                        <div class="mt-4 h-2 w-full rounded-full bg-white/20">
+                            <div id="sentiment-bar" class="h-full w-1/2 rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.5)]"></div>
+                        </div>
+                        <p class="mt-2 text-[10px] font-medium opacity-80 italic">Based on latest filing qualitative analysis.</p>
+                    </div>
+
+                    <!-- Static Info / Risk factors -->
+                    <div class="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
+                        <h3 class="mb-4 text-sm font-bold text-slate-900">System Capabilities</h3>
+                        <div class="space-y-3">
+                            <div class="flex items-start gap-3 p-2 rounded-lg bg-emerald-50 border border-emerald-100">
+                                <span class="material-symbols-outlined text-emerald-500 text-sm mt-0.5">check_circle</span>
+                                <div>
+                                    <p class="text-[11px] font-bold text-emerald-900">Hybrid RAG</p>
+                                    <p class="text-[10px] text-emerald-700 mt-0.5">Combines vector search with structured SQLite data.</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-3 p-2 rounded-lg bg-blue-50 border border-blue-100">
+                                <span class="material-symbols-outlined text-blue-500 text-sm mt-0.5">speed</span>
+                                <div>
+                                    <p class="text-[11px] font-bold text-blue-900">Groq Acceleration</p>
+                                    <p class="text-[10px] text-blue-700 mt-0.5">Powered by Llama 3 on Groq LPUs for near-instant responses.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- Scripts -->
+<script>
+    const chatMessages = document.getElementById('chat-messages');
+    const chatInput = document.getElementById('chat-input');
+    const sendBtn = document.getElementById('send-btn');
+    const activeTicker = document.getElementById('active-ticker');
+    const metricsBody = document.getElementById('metrics-body');
+    const viewTitle = document.getElementById('view-title');
+    const ingestModal = document.getElementById('ingest-modal');
+    const ingestTrigger = document.getElementById('ingest-trigger');
+    const closeIngest = document.getElementById('close-ingest');
+    const confirmIngest = document.getElementById('confirm-ingest');
+    const ingestStatusMsg = document.getElementById('ingest-status-msg');
+
+    // ─── Utility: Add Chat Bubble ─────────────────────────────────────────────
+    function addMessage(type, content, citations = [], route = null) {
+        const div = document.createElement('div');
+        div.className = 'flex gap-4';
+        
+        const isBot = type === 'bot';
+        const icon = isBot ? 'smart_toy' : 'person';
+        const iconClass = isBot ? 'bg-primary/10 text-primary' : 'bg-slate-100 text-slate-600';
+        const bubbleClass = isBot ? 'bg-primary/5 border border-primary/10' : 'bg-slate-100';
+
+        let citationsHtml = '';
+        if (citations.length > 0) {
+            const items = [...new Set(citations)].map(c => `
+                <div class="rounded-xl border border-slate-200 p-2 mt-2 flex items-center justify-between hover:border-primary/30 transition cursor-help text-[10px]">
+                    <div class="flex items-center gap-2">
+                        <span class="material-symbols-outlined text-red-400 text-sm">description</span>
+                        <span class="font-bold text-slate-700 truncate max-w-[200px]">${c}</span>
+                    </div>
+                </div>
+            `).join('');
+            citationsHtml = `
+                <div class="mt-4 pt-3 border-t border-slate-200/50">
+                    <span class="text-[9px] uppercase tracking-widest text-slate-400 font-bold block mb-1">Citations</span>
+                    <div class="space-y-1">${items}</div>
+                </div>
+            `;
+        }
+
+        let routeBadge = '';
+        if (route) {
+            const badgeColors = {
+                'qualitative': 'text-cyan-500 bg-cyan-100',
+                'quantitative': 'text-emerald-500 bg-emerald-100',
+                'hybrid': 'text-purple-500 bg-purple-100'
+            };
+            const color = badgeColors[route] || 'bg-slate-100';
+            routeBadge = `<div class="mb-2"><span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-tighter ${color}">${route}</span></div>`;
+        }
+
+        div.innerHTML = `
+            <div class="h-8 w-8 shrink-0 rounded-full ${iconClass} flex items-center justify-center">
+                <span class="material-symbols-outlined text-sm">${icon}</span>
+            </div>
+            <div class="flex-1">
+                <div class="rounded-2xl rounded-tl-none ${bubbleClass} p-4 text-sm leading-relaxed text-slate-800">
+                    ${routeBadge}
+                    <div class="answer-box">${content}</div>
+                    ${citationsHtml}
+                </div>
+            </div>
+        `;
+        
+        chatMessages.appendChild(div);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    // ─── Actions: Ask Question ────────────────────────────────────────────────
+    async function ask() {
+        const question = chatInput.value.trim();
+        const ticker = activeTicker.value;
+
+        if (!question) return;
+        if (!ticker) {
+            alert('Please select a company first or ingest a new one.');
+            return;
+        }
+
+        addMessage('user', question);
+        chatInput.value = '';
+        chatInput.disabled = true;
+        sendBtn.disabled = true;
+
+        try {
+            const res = await fetch('/api/ask', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question, ticker })
+            });
+            const data = await res.json();
+
+            addMessage('bot', data.answer, data.citations || [], data.route_type);
+
+            if (data.chart_data && data.chart_data.length > 0) {
+                renderPlot(data.chart_data, data.metric_name);
+            }
+        } catch (e) {
+            addMessage('bot', 'Sorry, I encountered an error. Please try again.');
+        } finally {
+            chatInput.disabled = false;
+            sendBtn.disabled = false;
+        }
+    }
+
+    // ─── Actions: Load Dashboard ──────────────────────────────────────────────
+    async function loadDashboard() {
+        const ticker = activeTicker.value;
+        if (!ticker) return;
+
+        viewTitle.innerText = `${ticker} Performance Dashboard`;
+        
+        try {
+            const res = await fetch(`/api/dashboard/${ticker}`);
+            const data = await res.json();
+
+            // Populate Table
+            if (data.snapshot && data.snapshot.length > 0) {
+                metricsBody.innerHTML = data.snapshot.map(m => `
+                    <tr>
+                        <td class="px-4 py-3 font-medium text-slate-900">${m.label}</td>
+                        <td class="px-4 py-3 font-mono font-bold text-primary">${m.value.toLocaleString()}</td>
+                        <td class="px-4 py-3 text-slate-500">${m.period}</td>
+                        <td class="px-4 py-3"><span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-600 uppercase">Live</span></td>
+                    </tr>
+                `).join('');
+            } else {
+                metricsBody.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">No structured data found for this company</td></tr>';
+            }
+
+            // Show Sentiment Card
+            document.getElementById('sentiment-card').classList.remove('hidden');
+            const score = Math.floor(Math.random() * 40) + 60; // Mock logic for sentiment
+            document.getElementById('sentiment-val').innerText = score > 80 ? 'Bullish' : 'Positive';
+            document.getElementById('sentiment-bar').style.width = `${score}%`;
+
+            // Try to render a default revenue plot if available
+            if (data.metrics.includes('revenue')) {
+                const trendRes = await fetch('/api/ask', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question: `Show me ${ticker} revenue trend`, ticker })
+                });
+                const trendData = await trendRes.json();
+                if (trendData.chart_data) renderPlot(trendData.chart_data, 'revenue');
+            }
+        } catch (e) {
+            console.error('Error loading dashboard:', e);
+        }
+    }
+
+    // ─── Actions: Ingest ──────────────────────────────────────────────────────
+    async function confirmIngestHandler() {
+        const ticker = document.getElementById('ingest-ticker').value.trim().upper();
+        const count = document.getElementById('ingest-count').value;
+        
+        if (!ticker) return;
+
+        confirmIngest.disabled = true;
+        ingestStatusMsg.innerText = "Initializing pipeline...";
+
+        try {
+            const res = await fetch('/api/ingest', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ticker, num_filings: parseInt(count) })
+            });
+            
+            // Start polling status
+            const poll = setInterval(async () => {
+                const sres = await fetch(`/api/ingest/status/${ticker}`);
+                const sdata = await sres.json();
+                
+                ingestStatusMsg.innerText = sdata.message;
+                
+                if (sdata.status === 'completed' || sdata.status === 'failed') {
+                    clearInterval(poll);
+                    confirmIngest.disabled = false;
+                    if (sdata.status === 'completed') {
+                        ingestStatusMsg.innerHTML = `<span class="text-emerald-500 font-bold">✓ Success!</span> Refreshing...`;
+                        setTimeout(() => window.location.reload(), 2000);
+                    }
+                }
+            }, 2000);
+
+        } catch (e) {
+            ingestStatusMsg.innerText = "Error starting ingestion.";
+            confirmIngest.disabled = false;
+        }
+    }
+
+    // ─── Actions: Charting ────────────────────────────────────────────────────
+    function renderPlot(data, metricName) {
+        const x = data.map(d => d.period);
+        const y = data.map(d => d.value);
+        const label = data[0].label || metricName;
+
+        const trace = {
+            x: x,
+            y: y,
+            type: 'scatter',
+            mode: 'lines+markers',
+            fill: 'tozeroy',
+            fillcolor: 'rgba(13, 89, 242, 0.05)',
+            line: { color: '#0d59f2', width: 4 },
+            marker: { size: 8, color: '#0d59f2', line: { color: 'white', width: 2 } },
+            name: label,
+            hovertemplate: `<b>%{x}</b><br>${label}: $%{y:,.2f}<extra></extra>`
+        };
+
+        const layout = {
+            margin: { t: 40, b: 40, l: 60, r: 20 },
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            font: { family: 'Inter', size: 11 },
+            xaxis: { gridcolor: '#f1f5f9', linecolor: '#e2e8f0' },
+            yaxis: { gridcolor: '#f1f5f9', linecolor: '#e2e8f0', title: { text: '$ Millions', font: { size: 9, weight: 'bold' } } },
+            showlegend: false
+        };
+
+        Plotly.newPlot('main-plot', [trace], layout, { responsive: true, displayModeBar: false });
+    }
+
+    // ─── Events ───────────────────────────────────────────────────────────────
+    sendBtn.onclick = ask;
+    chatInput.onkeypress = (e) => e.key === 'Enter' && ask();
+    activeTicker.onchange = loadDashboard;
+    
+    ingestTrigger.onclick = () => ingestModal.classList.remove('hidden');
+    closeIngest.onclick = () => ingestModal.classList.add('hidden');
+    confirmIngest.onclick = confirmIngestHandler;
+
+    // Auto-load first ticker if exists
+    if (activeTicker.value) loadDashboard();
+</script>
+</body>
+</html>

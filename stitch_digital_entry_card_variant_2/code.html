@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SEC Filing AI Analysis Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#0d59f2",
+                        "secondary": "#9333ea", // Vivid Purple
+                        "accent": "#06b6d4", // Bright Teal
+                        "background-light": "#f5f6f8",
+                        "background-dark": "#101622",
+                    },
+                    fontFamily: {
+                        "display": ["Inter"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+        .glass-card { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(8px); }
+        .chart-gradient { background: linear-gradient(135deg, #0d59f2 0%, #9333ea 100%); }
+    </style>
+</head>
+<body class="bg-background-light text-slate-900 font-display">
+<div class="relative flex min-h-screen w-full flex-col overflow-x-hidden">
+<header class="sticky top-0 z-50 flex h-16 w-full items-center justify-between border-b border-slate-200 bg-white/80 px-8 backdrop-blur-md">
+<div class="flex items-center gap-6">
+<div class="flex items-center gap-3">
+<div class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-white">
+<span class="material-symbols-outlined text-2xl">analytics</span>
+</div>
+<h1 class="text-xl font-extrabold tracking-tight text-slate-900">SEC<span class="text-primary">AI</span></h1>
+</div>
+<div class="h-8 w-[1px] bg-slate-200"></div>
+<div class="flex items-center gap-2">
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3 text-slate-400">search</span>
+<input class="h-10 w-72 rounded-lg border-none bg-slate-100 pl-10 text-sm focus:ring-2 focus:ring-primary/20" placeholder="Search Tickers (e.g. AAPL, GOOGL)" type="text"/>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="flex items-center rounded-lg bg-slate-100 p-1">
+<button class="rounded-md bg-white px-4 py-1.5 text-xs font-semibold text-primary shadow-sm">10-K</button>
+<button class="px-4 py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-700">10-Q</button>
+<button class="px-4 py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-700">8-K</button>
+<button class="px-4 py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-700">S-1</button>
+</div>
+<div class="h-8 w-[1px] bg-slate-200"></div>
+<button class="flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-bold text-white transition hover:bg-slate-800">
+<span class="material-symbols-outlined text-sm">bolt</span>
+                    Upgrade Pro
+                </button>
+<div class="h-10 w-10 rounded-full bg-slate-200" data-alt="User profile avatar circular" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCfqHuuOwzxFB2RemVyiHgeSZ6tpPZdFLomq-xgcYYcfU75M4usXD9LdDucQDJZcxhmjTPQmiwwAC-cJd25PjnIxFCwfd6PZII882l_6MBYA-mtOLHs0yJRifk5fTmf37ZsL4agv8SGGyAhihFYF-bHsCMpDLVcyCHtJCcTLvwdcjFyK0QG33DHh-5lAh0NnXt3kaEEKCAcBCWT-0Xy75kHgi7TrbGV_XifVWrlX0nxifmxZs8WcMJ-ZMtEAESvXWuzmWHQwIPbajDL')"></div>
+</div>
+</header>
+<main class="flex flex-1 overflow-hidden">
+<aside class="flex w-[480px] flex-col border-r border-slate-200 bg-white">
+<div class="flex items-center justify-between border-b border-slate-100 p-4">
+<div class="flex flex-col">
+<h2 class="text-sm font-bold text-slate-900">Intelligence Chat</h2>
+<span class="flex items-center gap-1 text-[11px] font-medium text-emerald-500">
+<span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                            RAG Engine: v4.2-Live
+                        </span>
+</div>
+<button class="text-slate-400 hover:text-slate-600">
+<span class="material-symbols-outlined">more_horiz</span>
+</button>
+</div>
+<div class="flex-1 overflow-y-auto p-6 space-y-6">
+<div class="flex gap-4">
+<div class="h-8 w-8 shrink-0 rounded-full bg-slate-100 flex items-center justify-center">
+<span class="material-symbols-outlined text-slate-600 text-sm">person</span>
+</div>
+<div class="rounded-2xl rounded-tl-none bg-slate-100 p-4 text-sm leading-relaxed text-slate-800">
+                            Analyze Apple's revenue trend over the last 3 years and highlight key growth drivers.
+                        </div>
+</div>
+<div class="flex gap-4">
+<div class="h-8 w-8 shrink-0 rounded-full bg-primary/10 flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-sm">smart_toy</span>
+</div>
+<div class="flex-1 space-y-4">
+<div class="rounded-2xl rounded-tl-none bg-primary/5 p-4 text-sm leading-relaxed text-slate-800 border border-primary/10">
+<p class="mb-3">Based on Apple Inc.'s (AAPL) FY2021-2023 10-K filings, the company has maintained a strong <span class="font-bold text-primary">5.2% CAGR</span>.</p>
+<p class="mb-3">Key drivers include:</p>
+<ul class="list-disc pl-5 space-y-2 text-slate-700">
+<li><span class="font-semibold">Services Expansion:</span> Record revenue of $85.2B in 2023, driven by App Store and Cloud services <button class="ml-1 inline-flex items-center rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary hover:bg-primary/20 cursor-help">Source: p.42</button></li>
+<li><span class="font-semibold">Wearables/Home:</span> Significant growth in Apple Watch and AirPods ecosystem <button class="ml-1 inline-flex items-center rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary hover:bg-primary/20 cursor-help">Source: p.55</button></li>
+<li><span class="font-semibold">iPhone Installed Base:</span> Higher average selling prices (ASP) offset unit volume plateaus.</li>
+</ul>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Citations</span>
+<div class="h-[1px] flex-1 bg-slate-100"></div>
+</div>
+<div class="rounded-xl border border-slate-200 p-3 flex items-center justify-between hover:border-primary/30 transition cursor-pointer group">
+<div class="flex items-center gap-3">
+<div class="h-10 w-10 rounded bg-red-50 flex items-center justify-center">
+<span class="material-symbols-outlined text-red-500">description</span>
+</div>
+<div>
+<p class="text-xs font-bold text-slate-800">FY2023_10K_Apple_Final.pdf</p>
+<p class="text-[10px] text-slate-500">Page 42 • Section: Management's Discussion</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-slate-300 group-hover:text-primary transition">open_in_new</span>
+</div>
+</div>
+</div>
+</div>
+<div class="p-4 border-t border-slate-100 bg-slate-50">
+<div class="relative flex items-center">
+<input class="w-full rounded-xl border-slate-200 bg-white py-3 pl-4 pr-12 text-sm focus:border-primary focus:ring-primary" placeholder="Ask a financial question..." type="text"/>
+<button class="absolute right-2 rounded-lg bg-primary p-1.5 text-white hover:bg-primary/90">
+<span class="material-symbols-outlined text-base">send</span>
+</button>
+</div>
+</div>
+</aside>
+<section class="flex-1 flex flex-col bg-slate-50 overflow-y-auto p-8">
+<div class="mb-8 flex items-end justify-between">
+<div>
+<p class="text-xs font-bold uppercase tracking-widest text-primary">Financial Visualization</p>
+<h2 class="text-3xl font-black text-slate-900">Apple Inc. (AAPL) Performance</h2>
+</div>
+<div class="flex gap-3">
+<button class="flex items-center gap-2 rounded-lg bg-white border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">
+<span class="material-symbols-outlined text-sm">download</span>
+                            Export CSV
+                        </button>
+<button class="flex items-center gap-2 rounded-lg bg-white border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">
+<span class="material-symbols-outlined text-sm">share</span>
+                            Report
+                        </button>
+</div>
+</div>
+<div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+<div class="lg:col-span-12 rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
+<div class="mb-6 flex items-center justify-between">
+<h3 class="text-sm font-bold text-slate-900">Revenue Trend (3 Year Analysis)</h3>
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-2">
+<span class="h-2 w-2 rounded-full bg-primary"></span>
+<span class="text-[11px] font-semibold text-slate-500">Revenue (Billion USD)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="h-2 w-2 rounded-full bg-secondary"></span>
+<span class="text-[11px] font-semibold text-slate-500">Net Income</span>
+</div>
+</div>
+</div>
+<div class="relative h-[300px] w-full">
+<svg class="h-full w-full" preserveaspectratio="none" viewbox="0 0 800 300">
+<defs>
+<lineargradient id="primary-grad" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#0d59f2" stop-opacity="0.2"></stop>
+<stop offset="100%" stop-color="#0d59f2" stop-opacity="0"></stop>
+</lineargradient>
+</defs>
+<path d="M0,250 L100,230 L200,245 L300,180 L400,160 L500,190 L600,120 L700,90 L800,85 L800,300 L0,300 Z" fill="url(#primary-grad)"></path>
+<polyline fill="none" points="0,250 100,230 200,245 300,180 400,160 500,190 600,120 700,90 800,85" stroke="#0d59f2" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"></polyline>
+<polyline fill="none" points="0,280 100,270 200,275 300,250 400,240 500,260 600,220 700,200 800,195" stroke="#9333ea" stroke-dasharray="4" stroke-width="3"></polyline>
+</svg>
+<div class="absolute bottom-0 left-0 right-0 flex justify-between px-2 pt-4 text-[10px] font-bold text-slate-400">
+<span>FY2021 Q1</span>
+<span>FY2021 Q3</span>
+<span>FY2022 Q1</span>
+<span>FY2022 Q3</span>
+<span>FY2023 Q1</span>
+<span>FY2023 Q3</span>
+<span>CURRENT</span>
+</div>
+</div>
+</div>
+<div class="lg:col-span-8 rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
+<h3 class="mb-4 text-sm font-bold text-slate-900">Extracted SQLite Financial Summary</h3>
+<div class="overflow-hidden rounded-xl border border-slate-100">
+<table class="w-full text-left text-sm">
+<thead class="bg-slate-50 text-slate-500">
+<tr>
+<th class="px-4 py-3 font-semibold uppercase tracking-wider text-[10px]">Segment</th>
+<th class="px-4 py-3 font-semibold uppercase tracking-wider text-[10px]">FY2023 (B)</th>
+<th class="px-4 py-3 font-semibold uppercase tracking-wider text-[10px]">FY2022 (B)</th>
+<th class="px-4 py-3 font-semibold uppercase tracking-wider text-[10px]">YoY %</th>
+<th class="px-4 py-3 font-semibold uppercase tracking-wider text-[10px]">Status</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100">
+<tr>
+<td class="px-4 py-3 font-medium text-slate-900">iPhone</td>
+<td class="px-4 py-3">$200.58</td>
+<td class="px-4 py-3">$205.48</td>
+<td class="px-4 py-3 text-red-500 font-bold">-2.3%</td>
+<td class="px-4 py-3"><span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500 uppercase">Stable</span></td>
+</tr>
+<tr>
+<td class="px-4 py-3 font-medium text-slate-900">Services</td>
+<td class="px-4 py-3">$85.20</td>
+<td class="px-4 py-3">$78.13</td>
+<td class="px-4 py-3 text-emerald-500 font-bold">+9.1%</td>
+<td class="px-4 py-3"><span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-600 uppercase">Growth</span></td>
+</tr>
+<tr>
+<td class="px-4 py-3 font-medium text-slate-900">Mac</td>
+<td class="px-4 py-3">$29.36</td>
+<td class="px-4 py-3">$40.18</td>
+<td class="px-4 py-3 text-red-500 font-bold">-26.9%</td>
+<td class="px-4 py-3"><span class="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-orange-600 uppercase">Warning</span></td>
+</tr>
+<tr>
+<td class="px-4 py-3 font-medium text-slate-900">Wearables</td>
+<td class="px-4 py-3">$39.85</td>
+<td class="px-4 py-3">$41.22</td>
+<td class="px-4 py-3 text-red-500 font-bold">-3.3%</td>
+<td class="px-4 py-3"><span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500 uppercase">Stable</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="lg:col-span-4 flex flex-col gap-8">
+<div class="rounded-2xl bg-gradient-to-br from-primary to-secondary p-6 text-white shadow-lg">
+<div class="mb-4 flex items-center justify-between">
+<span class="material-symbols-outlined text-3xl">insights</span>
+<span class="rounded-full bg-white/20 px-2 py-1 text-[10px] font-bold">REAL-TIME</span>
+</div>
+<p class="text-xs font-medium text-white/80">Sentiment Score</p>
+<h4 class="text-4xl font-black">Bullish</h4>
+<div class="mt-4 h-2 w-full rounded-full bg-white/20">
+<div class="h-full w-3/4 rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.5)]"></div>
+</div>
+<p class="mt-2 text-[10px] font-medium opacity-80 italic">Based on 142 AI-parsed executive quotes from Earnings Call.</p>
+</div>
+<div class="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
+<h3 class="mb-4 text-sm font-bold text-slate-900">Key Risk Factors (AI Flagged)</h3>
+<div class="space-y-3">
+<div class="flex items-start gap-3 p-2 rounded-lg bg-orange-50 border border-orange-100">
+<span class="material-symbols-outlined text-orange-500 text-sm mt-0.5">warning</span>
+<div>
+<p class="text-[11px] font-bold text-orange-900">Supply Chain Concentration</p>
+<p class="text-[10px] text-orange-700 mt-0.5">Reliance on specific geographic manufacturing regions remains a critical risk.</p>
+</div>
+</div>
+<div class="flex items-start gap-3 p-2 rounded-lg bg-red-50 border border-red-100">
+<span class="material-symbols-outlined text-red-500 text-sm mt-0.5">gavel</span>
+<div>
+<p class="text-[11px] font-bold text-red-900">Antitrust Litigation</p>
+<p class="text-[10px] text-red-700 mt-0.5">Potential impacts from App Store regulation in EU and US jurisdictions.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+</div>
+</body></html>
